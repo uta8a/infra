@@ -4,7 +4,8 @@ metadata: {name: plamo, namespace: argocd}
 spec:
   sourceRepos: ["oci://ghcr.io/uta8a/infra/home-k8s-app"]
   destinations: [{server: "https://kubernetes.default.svc", namespace: plamo}]
-  clusterResourceWhitelist: []
+  clusterResourceWhitelist:
+    - {group: "", kind: Namespace}
   namespaceResourceWhitelist:
     - {group: apps, kind: Deployment}
     - {group: "", kind: Service}

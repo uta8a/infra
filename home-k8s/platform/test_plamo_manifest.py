@@ -29,7 +29,7 @@ class PlamoManifestTest(unittest.TestCase):
 
     def test_argocd_scope_is_namespaced(self):
         application = APPLICATION.read_text()
-        self.assertIn("clusterResourceWhitelist: []", application)
+        self.assertIn('{group: "", kind: Namespace}', application)
         self.assertIn("namespace: plamo", application)
         self.assertIn("syncOptions: [CreateNamespace=true]", application)
 
