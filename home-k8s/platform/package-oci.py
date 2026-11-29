@@ -59,7 +59,7 @@ def build(package, output):
                 stage_chart(staging, component, chart, PLATFORM / component)
         else:
             apps = REPOSITORY / "home-k8s-app"
-            for component in ("linkding", "curatedz"):
+            for component in ("linkding", "curatedz", "plamo"):
                 (staging / component).mkdir()
                 shutil.copyfile(
                     public_file(apps / component / "manifest.yaml"),

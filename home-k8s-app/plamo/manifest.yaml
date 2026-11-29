@@ -1,0 +1,151 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: plamo-model
+  namespace: plamo
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests: {storage: 5Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: plamo
+  namespace: plamo
+  labels: {app.kubernetes.io/name: plamo}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: plamo}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: plamo}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: download-model
+          image: curlimages/curl@sha256:463eaf6072688fe96ac64fa623fe73e1dbe25d8ad6c34404a669ad3ce1f104b6
+          command: [/bin/sh, -ec]
+          args:
+            - |
+              model=/models/plamo-3-translate-2b-Q4_K_M.gguf
+              expected=1ffd9073afcc70e35ccc942428aa2b73d7aa2b9ea779bf504b775369e0276c13
+              if [ -f "$model" ] && echo "$expected  $model" | sha256sum -c -; then
+                echo "model checksum OK; download skipped"
+                exit 0
+              fi
+              rm -f "$model" "$model.part"
+              curl --fail --location --silent --show-error \
+                --retry 5 --retry-delay 5 --continue-at - \
+                --output "$model.part" \
+                "https://huggingface.co/pfnet/plamo-3-translate-2b-GGUF/resolve/228a27cc0bb4f111219963848d50a3127c16ca73/plamo-3-translate-2b-Q4_K_M.gguf?download=true"
+              echo "$expected  $model.part" | sha256sum -c -
+              mv "$model.part" "$model"
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {cpu: 500m, memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - {name: model, mountPath: /models}
+            - {name: tmp, mountPath: /tmp}
+      containers:
+        - name: llama-server
+          image: ghcr.io/ggml-org/llama.cpp@sha256:89fe93c2ef53ea2d09ca9f53db8878a8f57bb6b143eb63c76a9c218fb583b392
+          args:
+            - --model
+            - /models/plamo-3-translate-2b-Q4_K_M.gguf
+            - --alias
+            - plamo-3-translate
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8080"
+            - --ctx-size
+            - "8192"
+            - --parallel
+            - "1"
+            - --threads
+            - "4"
+            - --threads-batch
+            - "4"
+            - --jinja
+            - --no-prefill-assistant
+            - --metrics
+            - --log-disable
+            - --api-key-file
+            - /run/secrets/plamo/api-key
+          ports:
+            - {name: http, containerPort: 8080}
+          resources:
+            requests: {cpu: "2", memory: 4Gi}
+            limits: {cpu: "4", memory: 6Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 90
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          volumeMounts:
+            - {name: model, mountPath: /models, readOnly: true}
+            - {name: api-key, mountPath: /run/secrets/plamo, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: model, persistentVolumeClaim: {claimName: plamo-model}}
+        - name: api-key
+          secret:
+            secretName: plamo-api
+            defaultMode: 0440
+            items: [{key: api-key, path: api-key}]
+        - {name: tmp, emptyDir: {sizeLimit: 64Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: plamo
+  namespace: plamo
+spec:
+  type: NodePort
+  selector: {app.kubernetes.io/name: plamo}
+  ports:
+    - {name: http, port: 8080, targetPort: http, nodePort: 30800}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: plamo-lan-ingress
+  namespace: plamo
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: plamo}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock: {cidr: 192.168.30.0/24}
+      ports:
+        - {protocol: TCP, port: 8080}

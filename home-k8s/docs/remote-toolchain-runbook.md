@@ -67,6 +67,9 @@ OCI配布の検証時のみ、infra のルートから以下の公開ファイ�
 rsync -avR ./home-k8s/flake.nix ./home-k8s/flake.lock ./home-k8s/platform \
   ./home-k8s-app/linkding/manifest.yaml ./home-k8s-app/curatedz/manifest.yaml \
   ./home-k8s-app/curatedz/application.example.yaml ./home-k8s-app/curatedz/README.md \
+  ./home-k8s-app/plamo/manifest.yaml ./home-k8s-app/plamo/application.example.yaml \
+  ./home-k8s-app/plamo/README.md ./home-k8s-app/plamo/smoke-test.py \
+  ./home-k8s-app/plamo/benchmark.py \
   ./home-k8s-app/longhorn/chart.json \
   ./home-k8s-app/longhorn/values.yaml \
   ./.github/workflows/publish-home-k8s-oci.yaml ./.github/actions/setup-gitleaks \
