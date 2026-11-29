@@ -25,6 +25,8 @@ spec:
       labels: {app.kubernetes.io/name: plamo}
     spec:
       automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: home-k8s-prod-green
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -131,6 +133,7 @@ metadata:
   namespace: plamo
 spec:
   type: NodePort
+  externalTrafficPolicy: Local
   selector: {app.kubernetes.io/name: plamo}
   ports:
     - {name: http, port: 8080, targetPort: http, nodePort: 30800}

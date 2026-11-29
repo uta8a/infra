@@ -48,13 +48,14 @@ Secret値をshell引数、Git、Argo CD artifact、ログへ含めない。キ�
 
 ## LANとDNS
 
-UniFiの内部DNSで `plamo.home.arpa` を、workload schedulingが有効なノードの固定IP
-`192.168.30.61` に向ける。クライアントは `http://plamo.home.arpa:30800/v1` を使う。
-NodePortはクラスタ内でPodへ転送されるためPodがgreenへ移動しても同じ入口を使える。
+UniFiの内部DNSで `plamo.home.arpa` を、PLaMo Podを固定配置するgreenノードの固定IP
+`192.168.30.62` に向ける。クライアントは `http://plamo.home.arpa:30800/v1` を使う。
+NodePortは `externalTrafficPolicy: Local` で送信元IPを保持し、NetworkPolicyがLANの
+CIDRを評価できるようにする。1 replicaとRWO PVCのため、green停止中はAPIも停止する。
 WAN port forwarding、Cloudflare public hostname、Tailscale Ingressは作らない。
 
 VLAN間ポリシーは既存のUniFi設定を変更せず、利用を許可するLANだけから
-`192.168.30.61:30800/TCP`へ到達できることを確認する。Kubernetes NetworkPolicyも
+`192.168.30.62:30800/TCP`へ到達できることを確認する。Kubernetes NetworkPolicyも
 `192.168.30.0/24`以外を許可しないが、Service経由のsource NATの挙動はCNIに依存するため、
 外周ファイアウォールの代替とは扱わない。
 

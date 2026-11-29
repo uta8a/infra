@@ -24,6 +24,8 @@ class PlamoManifestTest(unittest.TestCase):
         self.assertIn("secretName: plamo-api", manifest)
         self.assertIn("cidr: 192.168.30.0/24", manifest)
         self.assertIn("nodePort: 30800", manifest)
+        self.assertIn("externalTrafficPolicy: Local", manifest)
+        self.assertIn("kubernetes.io/hostname: home-k8s-prod-green", manifest)
         self.assertNotIn("kind: Ingress", manifest)
         self.assertNotIn("type: LoadBalancer", manifest)
 
