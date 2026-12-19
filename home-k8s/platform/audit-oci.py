@@ -29,7 +29,7 @@ def audit(package, archive_path):
         chart = PLATFORM.parents[1] / "home-k8s-app/longhorn/chart.json"
         charts = {"longhorn": json.loads(chart.read_text())}
         expected.update(("linkding/manifest.yaml", "curatedz/manifest.yaml",
-                         "plamo/manifest.yaml"))
+                         "one/manifest.yaml", "plamo/manifest.yaml"))
     for component, chart in charts.items():
         expected.update((f"{component}/Chart.yaml", f"{component}/values.yaml",
                          f"{component}/charts/{chart['chart']}-{chart['version']}.tgz"))
