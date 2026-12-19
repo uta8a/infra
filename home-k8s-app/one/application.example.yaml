@@ -19,7 +19,7 @@ spec:
   project: one
   source:
     repoURL: "oci://ghcr.io/uta8a/infra/home-k8s-app"
-    targetRevision: "sha256:REPLACE_WITH_OCI_DIGEST"
+    targetRevision: "sha256:4f6582fc5d195d6d14fdb1078abfccbbed84d647e9765a3657b27055e6ccd073"
     path: one
     directory: {recurse: false}
   destination: {server: "https://kubernetes.default.svc", namespace: one}
